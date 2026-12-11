@@ -50,6 +50,10 @@ class SetupActivity : Activity() {
 
         ll.addView(label("鍵盤設定", 20f))
         ll.addView(Button(this).apply {
+            text = "鍵盤參數設定（外觀、注音、語音、詞庫…）"
+            setOnClickListener { startActivity(Intent(context, SettingsActivity::class.java)) }
+        })
+        ll.addView(Button(this).apply {
             text = "1. 啟用 iOS Keyboard"
             setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         })
@@ -65,7 +69,8 @@ class SetupActivity : Activity() {
             "使用說明：\n" +
             "• 打好字後停留超過 5 秒、整欄被清空、或離開輸入欄，內容都會自動存進加密歷史。\n" +
             "• 要查看歷史：在任何輸入欄輸入「隱私密碼」，後面再用注音打「密碼」兩字（ㄇㄧˋ 選「密」、ㄇㄚˇ 選「碼」），即會跳出歷史訊息。\n" +
-            "• 注音：打完音節後按聲調鍵或「空白」（一聲）選字，點候選字送出。\n" +
+            "• 注音：打完音節後按聲調鍵或「空白」（一聲），可連續打多個音節組詞／整句，點候選字送出；再按一次空白選第一個。\n" +
+            "• 長按 🌐 鍵開啟鍵盤選擇扇子；其他功能請到「鍵盤參數設定」。\n" +
             "• 密碼欄位與無痕模式不會被記錄。"
         ))
         setContentView(ScrollView(this).apply { addView(ll) })
