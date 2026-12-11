@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -48,6 +49,7 @@ class KeyboardService : InputMethodService() {
     private var aboveView: TextView? = null
     private var previewPop: PopupWindow? = null
     private var fanPop: PopupWindow? = null
+    private var candidatePop: PopupWindow? = null
     private var keyH = 0
 
     // ---- 狀態 ----
@@ -342,6 +344,23 @@ class KeyboardService : InputMethodService() {
         refreshBar()
     }
 
+    private fun slideZyTarget(c: Char, dx: Float, dy: Float): Char? {
+        if (maxOf(abs(dx), abs(dy)) < dp(14)) return null
+        val rows = zyLayout()
+        val rowIndex = rows.indexOfFirst { it.contains(c) }
+        if (rowIndex < 0) return null
+        val colIndex = rows[rowIndex].indexOf(c)
+        if (abs(dx) >= abs(dy)) {
+            val nextCol = colIndex + if (dx > 0) 1 else -1
+            return rows[rowIndex].getOrNull(nextCol)
+        }
+        val nextRow = rowIndex + if (dy > 0) 1 else -1
+        if (nextRow !in rows.indices) return null
+        val fraction = (colIndex + 0.5f) / rows[rowIndex].length
+        val nextCol = (fraction * rows[nextRow].length).toInt().coerceIn(0, rows[nextRow].lastIndex)
+        return rows[nextRow].getOrNull(nextCol)
+    }
+
     private fun neighbors(c: Char): List<Char> {
         val rows = zyLayout()
         val out = ArrayList<Char>()
@@ -384,6 +403,7 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun pickCand(cd: Cand) {
+        candidatePop?.dismiss(); candidatePop = null
         val seq = ArrayList(done)
         if (cur.isNotEmpty()) seq.add(cur)
         inlineShown = ""
@@ -421,7 +441,10 @@ class KeyboardService : InputMethodService() {
         bufView?.visibility = if (comp && pos == "left") View.VISIBLE else View.GONE
         bufView?.text = txt
         when {
-            comp -> cands.forEach { c -> row.addView(barItem(c.text) { pickCand(c) }) }
+            comp -> {
+                if (cands.size > 5) row.addView(barItem("▾", 32) { showCandidatePopup(row) })
+                cands.forEach { c -> row.addView(barItem(c.text) { pickCand(c) }) }
+            }
             phraseMode -> {
                 row.addView(barItem("✕") { phraseMode = false; refreshBar() })
                 val ps = UserData.getPhrases(this)
@@ -441,6 +464,55 @@ class KeyboardService : InputMethodService() {
                 }
             }
         }
+    }
+
+    private fun showCandidatePopup(anchor: View) {
+        if (cands.isEmpty()) return
+        candidatePop?.dismiss()
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setBackgroundColor(bgColor())
+        }
+        cands.chunked(4).forEach { group ->
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            group.forEach { cand ->
+                val item = TextView(this).apply {
+                    text = cand.text
+                    textSize = 18f
+                    gravity = Gravity.CENTER
+                    setTextColor(textColor())
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(7).toFloat()
+                        setColor(keyColor(false))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                        setMargins(dp(3), dp(2), dp(3), dp(2))
+                    }
+                    setOnClickListener { pickCand(cand) }
+                }
+                line.addView(item)
+            }
+            list.addView(line)
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        val width = minOf(resources.displayMetrics.widthPixels - dp(16), dp(480))
+        val height = minOf(dp(240), dp(56 + ((cands.size + 3) / 4) * 50))
+        val popup = PopupWindow(scroll, width, height, true).apply {
+            setBackgroundDrawable(GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(bgColor())
+            })
+            isOutsideTouchable = true
+            elevation = dp(8).toFloat()
+            setOnDismissListener { if (candidatePop === this) candidatePop = null }
+        }
+        val location = IntArray(2)
+        anchor.getLocationOnScreen(location)
+        try {
+            popup.showAtLocation(anchor, Gravity.NO_GRAVITY, dp(8), location[1] + anchor.height)
+            candidatePop = popup
+        } catch (_: Exception) { }
     }
 
     private fun startVoice() =
@@ -471,7 +543,7 @@ class KeyboardService : InputMethodService() {
         else (if (special) "#ADB3BC" else "#FFFFFF")
     )
     private fun animOn() = Prefs.bool(this, K.ALL_ANIM, true)
-    private fun swipeOn(id: String) = Prefs.str(this, K.SWIPE, "space,delete,up").split(',').contains(id)
+    private fun swipeOn(id: String) = Prefs.str(this, K.SWIPE, "space,delete,up,zhuyin").split(',').contains(id)
 
     // ---- 按鍵回饋 ----
     private fun feedback() {
@@ -511,7 +583,10 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun hidePreview() { previewPop?.dismiss(); previewPop = null }
-    private fun dismissPopups() { hidePreview(); fanPop?.dismiss(); fanPop = null }
+    private fun dismissPopups() {
+        hidePreview(); fanPop?.dismiss(); fanPop = null
+        candidatePop?.dismiss(); candidatePop = null
+    }
 
     // ---- 單一按鍵 ----
     private fun key(
@@ -581,8 +656,13 @@ class KeyboardService : InputMethodService() {
         return key(label, preview = true, swipe = sw) { commit(label) }
     }
 
-    private fun zyKey(c: Char): View =
-        key(c.toString(), 1f, Engine.TONES.indexOf(c) >= 0, size = 18f, preview = true) { zyType(c) }
+    private fun zyKey(c: Char): View = key(
+        c.toString(), 1f, Engine.TONES.indexOf(c) >= 0, size = 18f, preview = true,
+        swipe = { dx, dy ->
+            if (!swipeOn("zhuyin")) false
+            else slideZyTarget(c, dx, dy)?.let { zyType(it); true } ?: false
+        }
+    ) { zyType(c) }
 
     private fun pcKey(k: Char): View {
         val sym = dachen[k] ?: k

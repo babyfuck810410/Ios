@@ -33,7 +33,7 @@ class SettingsActivity : Activity() {
     private val VIB = listOf("off" to "不振動", "weak" to "輕微振動", "strong" to "強力振動")
     private val TOOLBAR = listOf("voice" to "語音輸入", "phrase" to "常用短語", "paste" to "貼上", "ime" to "切換輸入法", "settings" to "鍵盤設定")
     private val FAN = listOf("zhuyin" to "注音", "english" to "英文", "symbol" to "數字符號", "voice" to "語音輸入", "phrase" to "常用短語", "ime" to "切換輸入法")
-    private val SWIPE = listOf("space" to "空白鍵左右滑動切換中英文", "delete" to "刪除鍵向左滑動清除", "up" to "英文字母上排按鍵上滑輸入數字")
+    private val SWIPE = listOf("space" to "空白鍵左右滑動切換中英文", "delete" to "刪除鍵向左滑動清除", "up" to "英文字母上排按鍵上滑輸入數字", "zhuyin" to "注音按鍵輕滑選取相鄰符號")
     private val ZYPOS = listOf("above" to "固定在候選字上方", "left" to "顯示在候選字左側", "inline" to "直接顯示在輸入欄")
     private val WORDN = (2..8).map { it.toString() to it.toString() }
     private val LANGS = listOf("zh-TW" to "國語（臺灣）", "yue-HK" to "粵語（香港）", "en-US" to "English", "ja-JP" to "日本語")
@@ -76,7 +76,7 @@ class SettingsActivity : Activity() {
         item("扇子中顯示項目", "可以關掉不想在扇子中顯示的項目（長按 🌐 鍵開啟）") {
             multi("扇子中顯示項目", K.FAN_ITEMS, FAN, "zhuyin,english,symbol,voice,phrase,ime")
         }
-        item("鍵盤滑動功能", "可以關掉不想在鍵盤上滑動時觸發某功能") { multi("鍵盤滑動功能", K.SWIPE, SWIPE, "space,delete,up") }
+        item("鍵盤滑動功能", "可以關掉不想在鍵盤上滑動時觸發某功能") { multi("鍵盤滑動功能", K.SWIPE, SWIPE, "space,delete,up,zhuyin") }
         item("輸入注音的顯示位置", label(ZYPOS, K.ZY_POS, "above")) { choose("輸入注音的顯示位置", K.ZY_POS, ZYPOS, "above", null) }
         item("開始延長找詞的字數", Prefs.int(this, K.WORD_N, 4).toString()) {
             choose("連續輸入幾個音節後，開始自動組整句", K.WORD_N, WORDN, "4", null)
