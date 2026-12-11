@@ -96,7 +96,7 @@ class SettingsActivity : Activity() {
             val n = UserData.removeBySrc(this, "contact"); toast("已清除 $n 筆聯絡人姓名")
         }
         item("詞庫移至外部儲存", if (UserData.isExternal(this)) "目前詞庫在外部儲存（點一下移回內部）" else "目前詞庫在內部儲存") { moveDict() }
-        item("備份使用者詞庫", "備份到手機儲存空間") { backup() }
+        item("備份使用者詞庫", "備份為 .db 檔到手機儲存空間") { backup() }
         item("還原使用者詞庫", "從備份檔還原（會取代目前的詞庫與常用短語）") { restore() }
     }
 
@@ -270,9 +270,9 @@ class SettingsActivity : Activity() {
     }
 
     private fun backup() {
-        val name = "ioskb_userdict_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date()) + ".json"
+        val name = "ioskb_userdict_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date()) + ".db"
         val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
+            .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name)
         startActivityForResult(i, RC_BACKUP)
     }
 
