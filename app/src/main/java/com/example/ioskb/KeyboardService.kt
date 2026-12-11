@@ -318,7 +318,7 @@ class KeyboardService : InputMethodService() {
         syncInline()
     }
 
-    private fun zyType(c: Char, abbr: Boolean = false) {
+    private fun zyType(c: Char, abbr: Boolean = true) {
         phraseMode = false; assocList = emptyList()
         abbrMode = abbr
         when (c) {

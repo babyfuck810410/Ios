@@ -108,24 +108,25 @@ object Engine {
         return out.values.toList()
     }
 
-    /** 簡拼：只打每個字的聲母／第一個符號 */
+    /** 簡拼：只打每個字的聲母／第一個符號（依聯想詞頻排序） */
     fun abbr(cur: String): List<Cand> {
         if (!ready || cur.length < 2) return emptyList()
-        val out = ArrayList<Cand>()
+        val hits = ArrayList<Pair<Int, String>>()
         for ((key, v) in words) {
             val syl = key.split(' ')
             if (syl.size != cur.length) continue
             var ok = true
             for (i in syl.indices) {
-                val s = syl[i].trimStart('˙')
+                val s = syl[i].trimStart('\u02D9')
                 if (s.isEmpty() || s[0] != cur[i]) { ok = false; break }
             }
-            if (ok) {
-                v.split(' ').take(4).forEach { out.add(Cand(it, syl.size)) }
-                if (out.size >= 60) break
+            if (!ok) continue
+            v.split(' ').take(6).forEachIndexed { j, w ->
+                val r = assocMap[w[0]]?.indexOf(w.substring(1)) ?: -1
+                hits.add(Pair(if (r >= 0) r else 50 + j, w))
             }
         }
-        return out
+        return hits.sortedBy { it.first }.map { it.second }.distinct().take(60).map { Cand(it, cur.length) }
     }
 
     private fun sentence(seq: List<String>): String? {
