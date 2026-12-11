@@ -287,11 +287,11 @@ class SettingsActivity : Activity() {
         if (resultCode != RESULT_OK) return
         try {
             if (requestCode == RC_BACKUP) {
-                contentResolver.openOutputStream(uri)?.use { it.write(UserData.toJson(this).toByteArray()) }
+                contentResolver.openOutputStream(uri)?.use { it.write(UserData.toDatabaseBytes(this)) }
                 toast("已備份")
             } else if (requestCode == RC_RESTORE) {
-                val s = contentResolver.openInputStream(uri)?.use { String(it.readBytes()) } ?: ""
-                toast(if (UserData.restore(this, s)) "已還原" else "備份檔格式不正確")
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: byteArrayOf()
+                toast(if (UserData.restoreBackup(this, bytes)) "已還原" else "備份檔格式不正確")
                 build()
             }
         } catch (e: Exception) {
