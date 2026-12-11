@@ -159,7 +159,11 @@ class KeyboardService : InputMethodService() {
     private fun findCandidates(s: String): List<String> {
         val exact = zhuyinDict[s]
         if (exact != null) return exact.map { it.toString() }.distinct().take(18)
-        return zhuyinDict.entries.filter { it.key.startsWith(s) }.flatMap { it.value.map { ch -> ch.toString() } }.distinct().take(12)
+        // 大多數離線候選不區分聲調；輸入 ˊˇˋ˙ 後回退到無聲調音節。
+        val base = s.filterNot { it == 'ˊ' || it == 'ˇ' || it == 'ˋ' || it == '˙' }
+        val baseExact = zhuyinDict[base]
+        if (baseExact != null) return baseExact.map { it.toString() }.distinct().take(18)
+        return zhuyinDict.entries.filter { it.key.startsWith(base) }.flatMap { it.value.map { ch -> ch.toString() } }.distinct().take(12)
     }
 
     private fun chooseCandidate(index: Int) {
